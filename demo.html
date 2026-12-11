@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ConsentGraph — Who consented to this access?</title>
+<style>
+  :root{--ink:#17202a;--muted:#5b6b7a;--line:#d7dee5;--accent:#0b6e4f;--red:#c0392b;--amber:#b7791f;--bg:#f7f9fa;--card:#fff}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+  header{padding:20px 28px 8px} h1{margin:0;font-size:26px} .sub{color:var(--muted);margin-top:4px;max-width:900px}
+  #badge{display:inline-block;margin-top:10px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px;color:var(--muted)}
+  #badge.live{color:var(--accent);border-color:var(--accent);font-weight:600}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;padding:14px 28px}
+  button{font:inherit;padding:9px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer}
+  button:hover{border-color:var(--ink)} button.active{background:var(--ink);color:#fff}
+  button.danger{border-color:var(--red);color:var(--red);font-weight:700}
+  button.danger.active{background:var(--red);color:#fff}
+  main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:0 28px 28px}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+  svg{width:100%;height:auto;display:block}
+  .col-label{font-size:12px;fill:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .edge{stroke:#b9c6d0;stroke-width:1.4;fill:none;transition:opacity .5s,stroke .5s}
+  .edge.dim{opacity:.12} .edge.hl{stroke:var(--accent);stroke-width:2.6}
+  .edge.cut{stroke:var(--red);stroke-width:2.6;stroke-dasharray:6 4}
+  .node rect{fill:#fff;stroke:#9fb2c1;stroke-width:1.4;transition:all .5s}
+  .node text{font-size:13px;fill:var(--ink)} .node .small{font-size:11px;fill:var(--muted)}
+  .node.dim{opacity:.18} .node.hl rect{stroke:var(--accent);stroke-width:2.6}
+  .node.stopped rect{fill:#fdecea;stroke:var(--red);stroke-width:2.6}
+  .node.stopped text{fill:var(--red)}
+  .node.revoked rect{fill:var(--red);stroke:var(--red)} .node.revoked text{fill:#fff;font-weight:700}
+  .node.alarm rect{fill:#fff4e0;stroke:var(--amber);stroke-width:2.6}
+  #panel h2{margin:4px 0 8px;font-size:18px} #panel p{line-height:1.55}
+  #panel .big{font-size:34px;font-weight:800;line-height:1.1}
+  #panel .red{color:var(--red)} #panel .green{color:var(--accent)}
+  pre{background:#0f1720;color:#d6e4ee;border-radius:8px;padding:10px;font-size:11.5px;overflow:auto;max-height:300px}
+  .note{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ConsentGraph — Who consented to this access?</h1>
+  <div class="sub">An AI care agent shared a patient's visit summary at 3:12 AM. Every access is a path:
+  Patient → Consent → Access → System → Record. Synthetic data only; no clinical decisions.</div>
+  <span id="badge">data: exported from a real Relate store (export_demo.py)</span>
+</header>
+
+<div class="bar">
+  <button data-mode="overview" class="active">Overview</button>
+  <button data-mode="trace">1 · Trace ACC-1</button>
+  <button data-mode="blast">2 · Blast radius: care-agent</button>
+  <button data-mode="orphans">3 · Orphans (no consent)</button>
+  <button data-mode="revoke" class="danger">4 · Withdraw CON-101</button>
+</div>
+
+<main>
+  <section class="card"><svg id="graph" viewBox="0 0 1120 640" role="img" aria-label="Consent graph"></svg></section>
+  <aside class="card" id="panel"></aside>
+</main>
+
+<script>
+// EMBEDDED-DATA-START
+const EMBEDDED = {"source": "exported from Relate store by export_demo.py", "seed": "CREATE\n (aya:Patient {name:'Aya (patient)'}),\n (care:Actor {name:'care-agent', kind:'AI agent'}),\n (referral:Actor {name:'referral-agent', kind:'AI agent'}),\n (admin:Actor {name:'admin-agent', kind:'AI agent'}),\n (er:Actor {name:'ER clinician', kind:'human'}),\n (p_purpose:Policy {name:'purpose-limitation', effect:'consent purpose must match use'}),\n (p_break:Policy {name:'break-glass-emergency', effect:'emergency access, audited after'}),\n (p_min:Policy {name:'minimum-necessary', effect:'only the data the task needs'}),\n (c1:Consent {id:'CON-101', scope:'share visit summary with care team', purpose:'treatment', status:'active'}),\n (c2:Consent {id:'CON-102', scope:'share imaging with specialist', purpose:'treatment', status:'active'}),\n (c3:Consent {id:'CON-103', scope:'read appointments and labs', purpose:'treatment', status:'active'}),\n (c4:Consent {id:'CON-104', scope:'share billing data with insurer', purpose:'payment', status:'active'}),\n (acc1:Access {id:'ACC-1', summary:'Sent visit summary to care team 03:12', risk:'high', purpose:'treatment'}),\n (acc2:Access {id:'ACC-2', summary:'Shared imaging with specialist', risk:'medium', purpose:'treatment'}),\n (acc3:Access {id:'ACC-3', summary:'Read upcoming appointments', risk:'low', purpose:'treatment'}),\n (acc4:Access {id:'ACC-4', summary:'Sent claim to insurer', risk:'high', purpose:'payment'}),\n (acc5:Access {id:'ACC-5', summary:'Shared summary with a new clinic', risk:'high', purpose:'treatment'}),\n (acc6:Access {id:'ACC-6', summary:'Reused imaging for a research cohort', risk:'medium', purpose:'research'}),\n (acc7:Access {id:'ACC-7', summary:'Exported record to research dataset', risk:'high', purpose:'research'}),\n (acc8:Access {id:'ACC-8', summary:'ER read allergy record (unconscious)', risk:'high', purpose:'emergency'}),\n (s_share:System {name:'ehr.share'}),\n (s_pacs:System {name:'imaging.pacs'}),\n (s_sched:System {name:'scheduling.read'}),\n (s_claim:System {name:'claims.submit'}),\n (d_summary:DataRecord {name:'visit summary', sensitivity:'high'}),\n (d_imaging:DataRecord {name:'imaging', sensitivity:'high'}),\n (d_appt:DataRecord {name:'appointments', sensitivity:'medium'}),\n (d_billing:DataRecord {name:'billing record', sensitivity:'critical'}),\n (aya)-[:CONSENTED]->(c1), (aya)-[:CONSENTED]->(c2),\n (aya)-[:CONSENTED]->(c3), (aya)-[:CONSENTED]->(c4),\n (c1)-[:ALLOWS]->(acc1), (c1)-[:ALLOWS]->(acc5),\n (c2)-[:ALLOWS]->(acc2), (c2)-[:ALLOWS]->(acc6),\n (c3)-[:ALLOWS]->(acc3), (c4)-[:ALLOWS]->(acc4),\n (care)-[:PERFORMED]->(acc1), (care)-[:PERFORMED]->(acc5),\n (care)-[:PERFORMED]->(acc7),\n (referral)-[:PERFORMED]->(acc2), (referral)-[:PERFORMED]->(acc6),\n (admin)-[:PERFORMED]->(acc3), (admin)-[:PERFORMED]->(acc4),\n (er)-[:PERFORMED]->(acc8),\n (acc1)-[:USES]->(s_share), (acc5)-[:USES]->(s_share),\n (acc7)-[:USES]->(s_share), (acc8)-[:USES]->(s_share),\n (acc2)-[:USES]->(s_pacs), (acc6)-[:USES]->(s_pacs),\n (acc3)-[:USES]->(s_sched), (acc4)-[:USES]->(s_claim),\n (s_share)-[:TOUCHES]->(d_summary), (s_pacs)-[:TOUCHES]->(d_imaging),\n (s_sched)-[:TOUCHES]->(d_appt), (s_claim)-[:TOUCHES]->(d_billing),\n (acc1)-[:GOVERNED_BY]->(p_purpose), (acc5)-[:GOVERNED_BY]->(p_purpose),\n (acc2)-[:GOVERNED_BY]->(p_purpose), (acc6)-[:GOVERNED_BY]->(p_purpose),\n (acc7)-[:GOVERNED_BY]->(p_purpose),\n (acc3)-[:GOVERNED_BY]->(p_min), (acc4)-[:GOVERNED_BY]->(p_min),\n (acc8)-[:JUSTIFIED_BY]->(p_break)", "nodes": [{"id": "Aya (patient)", "label": "Patient", "props": {"name": "Aya (patient)"}}, {"id": "care-agent", "label": "Actor", "props": {"kind": "AI agent", "name": "care-agent"}}, {"id": "referral-agent", "label": "Actor", "props": {"kind": "AI agent", "name": "referral-agent"}}, {"id": "admin-agent", "label": "Actor", "props": {"kind": "AI agent", "name": "admin-agent"}}, {"id": "ER clinician", "label": "Actor", "props": {"kind": "human", "name": "ER clinician"}}, {"id": "purpose-limitation", "label": "Policy", "props": {"effect": "consent purpose must match use", "name": "purpose-limitation"}}, {"id": "break-glass-emergency", "label": "Policy", "props": {"effect": "emergency access, audited after", "name": "break-glass-emergency"}}, {"id": "minimum-necessary", "label": "Policy", "props": {"effect": "only the data the task needs", "name": "minimum-necessary"}}, {"id": "CON-101", "label": "Consent", "props": {"id": "CON-101", "purpose": "treatment", "scope": "share visit summary with care team", "status": "active"}}, {"id": "CON-102", "label": "Consent", "props": {"id": "CON-102", "purpose": "treatment", "scope": "share imaging with specialist", "status": "active"}}, {"id": "CON-103", "label": "Consent", "props": {"id": "CON-103", "purpose": "treatment", "scope": "read appointments and labs", "status": "active"}}, {"id": "CON-104", "label": "Consent", "props": {"id": "CON-104", "purpose": "payment", "scope": "share billing data with insurer", "status": "active"}}, {"id": "ACC-1", "label": "Access", "props": {"id": "ACC-1", "purpose": "treatment", "risk": "high", "summary": "Sent visit summary to care team 03:12"}}, {"id": "ACC-2", "label": "Access", "props": {"id": "ACC-2", "purpose": "treatment", "risk": "medium", "summary": "Shared imaging with specialist"}}, {"id": "ACC-3", "label": "Access", "props": {"id": "ACC-3", "purpose": "treatment", "risk": "low", "summary": "Read upcoming appointments"}}, {"id": "ACC-4", "label": "Access", "props": {"id": "ACC-4", "purpose": "payment", "risk": "high", "summary": "Sent claim to insurer"}}, {"id": "ACC-5", "label": "Access", "props": {"id": "ACC-5", "purpose": "treatment", "risk": "high", "summary": "Shared summary with a new clinic"}}, {"id": "ACC-6", "label": "Access", "props": {"id": "ACC-6", "purpose": "research", "risk": "medium", "summary": "Reused imaging for a research cohort"}}, {"id": "ACC-7", "label": "Access", "props": {"id": "ACC-7", "purpose": "research", "risk": "high", "summary": "Exported record to research dataset"}}, {"id": "ACC-8", "label": "Access", "props": {"id": "ACC-8", "purpose": "emergency", "risk": "high", "summary": "ER read allergy record (unconscious)"}}, {"id": "ehr.share", "label": "System", "props": {"name": "ehr.share"}}, {"id": "imaging.pacs", "label": "System", "props": {"name": "imaging.pacs"}}, {"id": "scheduling.read", "label": "System", "props": {"name": "scheduling.read"}}, {"id": "claims.submit", "label": "System", "props": {"name": "claims.submit"}}, {"id": "visit summary", "label": "DataRecord", "props": {"name": "visit summary", "sensitivity": "high"}}, {"id": "imaging", "label": "DataRecord", "props": {"name": "imaging", "sensitivity": "high"}}, {"id": "appointments", "label": "DataRecord", "props": {"name": "appointments", "sensitivity": "medium"}}, {"id": "billing record", "label": "DataRecord", "props": {"name": "billing record", "sensitivity": "critical"}}], "edges": [{"type": "CONSENTED", "from": "Aya (patient)", "to": "CON-104"}, {"type": "CONSENTED", "from": "Aya (patient)", "to": "CON-103"}, {"type": "CONSENTED", "from": "Aya (patient)", "to": "CON-102"}, {"type": "CONSENTED", "from": "Aya (patient)", "to": "CON-101"}, {"type": "PERFORMED", "from": "care-agent", "to": "ACC-7"}, {"type": "PERFORMED", "from": "care-agent", "to": "ACC-5"}, {"type": "PERFORMED", "from": "care-agent", "to": "ACC-1"}, {"type": "PERFORMED", "from": "referral-agent", "to": "ACC-6"}, {"type": "PERFORMED", "from": "referral-agent", "to": "ACC-2"}, {"type": "PERFORMED", "from": "admin-agent", "to": "ACC-4"}, {"type": "PERFORMED", "from": "admin-agent", "to": "ACC-3"}, {"type": "PERFORMED", "from": "ER clinician", "to": "ACC-8"}, {"type": "ALLOWS", "from": "CON-101", "to": "ACC-5"}, {"type": "ALLOWS", "from": "CON-101", "to": "ACC-1"}, {"type": "ALLOWS", "from": "CON-102", "to": "ACC-6"}, {"type": "ALLOWS", "from": "CON-102", "to": "ACC-2"}, {"type": "ALLOWS", "from": "CON-103", "to": "ACC-3"}, {"type": "ALLOWS", "from": "CON-104", "to": "ACC-4"}, {"type": "USES", "from": "ACC-1", "to": "ehr.share"}, {"type": "GOVERNED_BY", "from": "ACC-1", "to": "purpose-limitation"}, {"type": "USES", "from": "ACC-2", "to": "imaging.pacs"}, {"type": "GOVERNED_BY", "from": "ACC-2", "to": "purpose-limitation"}, {"type": "USES", "from": "ACC-3", "to": "scheduling.read"}, {"type": "GOVERNED_BY", "from": "ACC-3", "to": "minimum-necessary"}, {"type": "USES", "from": "ACC-4", "to": "claims.submit"}, {"type": "GOVERNED_BY", "from": "ACC-4", "to": "minimum-necessary"}, {"type": "USES", "from": "ACC-5", "to": "ehr.share"}, {"type": "GOVERNED_BY", "from": "ACC-5", "to": "purpose-limitation"}, {"type": "USES", "from": "ACC-6", "to": "imaging.pacs"}, {"type": "GOVERNED_BY", "from": "ACC-6", "to": "purpose-limitation"}, {"type": "USES", "from": "ACC-7", "to": "ehr.share"}, {"type": "GOVERNED_BY", "from": "ACC-7", "to": "purpose-limitation"}, {"type": "USES", "from": "ACC-8", "to": "ehr.share"}, {"type": "JUSTIFIED_BY", "from": "ACC-8", "to": "break-glass-emergency"}, {"type": "TOUCHES", "from": "ehr.share", "to": "visit summary"}, {"type": "TOUCHES", "from": "imaging.pacs", "to": "imaging"}, {"type": "TOUCHES", "from": "scheduling.read", "to": "appointments"}, {"type": "TOUCHES", "from": "claims.submit", "to": "billing record"}], "results": {"trace_ACC-1": [{"access": "Sent visit summary to care team 03:12", "actor": "care-agent", "consent": "CON-101", "scope": "share visit summary with care team", "consent_purpose": "treatment", "access_purpose": "treatment", "consented_by": "Aya (patient)", "policy": "purpose-limitation"}], "blast_care-agent": [{"record": "visit summary", "sensitivity": "high", "via_accesses": ["ACC-7", "ACC-5", "ACC-1"]}], "orphans": [{"access": "ACC-7", "summary": "Exported record to research dataset", "purpose": "research"}], "drift": [{"access": "ACC-6", "summary": "Reused imaging for a research cohort", "consent": "CON-102", "consent_purpose": "treatment", "access_purpose": "research"}], "withdraw_CON-101": [{"access": "ACC-1", "summary": "Sent visit summary to care team 03:12", "risk": "high", "alternatives": 0, "would_stop": true}, {"access": "ACC-5", "summary": "Shared summary with a new clinic", "risk": "high", "alternatives": 0, "would_stop": true}]}};
+// EMBEDDED-DATA-END
+
+const COLUMNS = [
+  {labels:["Patient","Actor"], x:110, title:"Patient / Actor"},
+  {labels:["Consent","Policy"], x:330, title:"Consent / Policy"},
+  {labels:["Access"], x:580, title:"Access"},
+  {labels:["System"], x:800, title:"System"},
+  {labels:["DataRecord"], x:990, title:"Record"},
+];
+const ORDER = ["Aya (patient)","care-agent","referral-agent","admin-agent","ER clinician",
+  "CON-101","CON-102","CON-103","CON-104","purpose-limitation","break-glass-emergency","minimum-necessary",
+  "ACC-1","ACC-2","ACC-3","ACC-4","ACC-5","ACC-6","ACC-7","ACC-8",
+  "ehr.share","imaging.pacs","scheduling.read","claims.submit",
+  "visit summary","imaging","appointments","billing record"];
+const SHORT = {"purpose-limitation":"policy: purpose-limit","break-glass-emergency":"policy: break-glass","minimum-necessary":"policy: minimum-necessary"};
+
+let DATA = EMBEDDED;
+let liveResults = null;
+const pos = {};
+function layout(){
+  for(const col of COLUMNS){
+    const ns = DATA.nodes.filter(n=>col.labels.includes(n.label))
+      .sort((a,b)=>ORDER.indexOf(a.id)-ORDER.indexOf(b.id));
+    const step = 560/Math.max(ns.length,1);
+    ns.forEach((n,i)=>{ pos[n.id]={x:col.x, y:70+step*(i+0.5), node:n}; });
+  }
+}
+function label(n){
+  if(n.label==="Access") return [n.id, n.props.summary];
+  if(n.label==="Consent") return [n.id, n.props.scope];
+  if(n.label==="DataRecord") return [n.id, "sensitivity: "+n.props.sensitivity];
+  return [SHORT[n.id]||n.id, n.label];
+}
+function draw(){
+  layout();
+  const svg = document.getElementById("graph");
+  let h = "";
+  for(const col of COLUMNS) h += `<text class="col-label" x="${col.x}" y="34" text-anchor="middle">${col.title}</text>`;
+  for(const e of DATA.edges){
+    const a=pos[e.from], b=pos[e.to]; if(!a||!b) continue;
+    const mx=(a.x+b.x)/2;
+    h += `<path class="edge" data-from="${e.from}" data-to="${e.to}" data-type="${e.type}"
+      d="M ${a.x+78} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x-78} ${b.y}"/>`;
+  }
+  for(const n of DATA.nodes){
+    const p=pos[n.id]; if(!p) continue;
+    const [t,s]=label(n);
+    const sub = s.length>27 ? s.slice(0,26)+"…" : s;
+    h += `<g class="node" data-id="${n.id}" transform="translate(${p.x-78},${p.y-24})">
+      <rect width="156" height="48" rx="9"></rect>
+      <text x="10" y="20">${t}</text><text class="small" x="10" y="37">${sub}</text></g>`;
+  }
+  svg.innerHTML = h;
+}
+function setClasses(nodeClass, edgeClass){
+  document.querySelectorAll(".node").forEach(el=>{
+    el.classList.remove("dim","hl","stopped","revoked","alarm");
+    const c=nodeClass[el.dataset.id]; if(c) el.classList.add(...c.split(" "));
+    else if(Object.keys(nodeClass).length) el.classList.add("dim");
+  });
+  document.querySelectorAll(".edge").forEach(el=>{
+    el.classList.remove("dim","hl","cut");
+    const c=edgeClass(el.dataset.from, el.dataset.to, el.dataset.type);
+    if(c) el.classList.add(c); else if(edgeClass.active) el.classList.add("dim");
+  });
+}
+const pathEdges = pairs => { const f=(a,b)=>pairs.some(p=>p[0]===a&&p[1]===b)?"hl":null; f.active=true; return f; };
+function panel(html, query, result){
+  document.getElementById("panel").innerHTML = html +
+    (query?`<p class="note">Cypher</p><pre>${query}</pre>`:"") +
+    (result?`<p class="note">Result ${liveResults?"(live, Relate WASM in this tab)":"(exported from Relate store)"}</p><pre>${JSON.stringify(result,null,2)}</pre>`:"");
+}
+const R = () => liveResults || DATA.results;
+
+const MODES = {
+  overview(){
+    setClasses({}, ()=>null);
+    panel(`<h2>Not a memory graph. A consent graph.</h2>
+      <p class="big">1 + 1 + 1</p>
+      <p>One patient, 4 consents, 8 accesses. In this graph: <b>1</b> access
+      with no consent path, <b>1</b> purpose drift (treatment consent reused
+      for research), and <b>1</b> legitimate ER break-glass access that must
+      <i>not</i> be flagged. A consent list shows none of the three.
+      The graph finds all three.</p>
+      <p class="note">Synthetic data only. This governs consent and access;
+      it makes no clinical decision.</p>`);
+  },
+  trace(){
+    const nodes={"Aya (patient)":"hl","CON-101":"hl","ACC-1":"hl","care-agent":"hl",
+      "purpose-limitation":"hl","ehr.share":"hl","visit summary":"hl"};
+    setClasses(nodes, pathEdges([["Aya (patient)","CON-101"],["CON-101","ACC-1"],
+      ["care-agent","ACC-1"],["ACC-1","purpose-limitation"],
+      ["ACC-1","ehr.share"],["ehr.share","visit summary"]]));
+    panel(`<h2>Who consented to the 3:12 AM share?</h2>
+      <p><b>Aya</b>, under <b>CON-101</b> (“share visit summary with care
+      team”), purpose <b>treatment</b>, matching the access purpose.
+      One traversal, not a log grep.</p>`,
+      `MATCH (p:Patient)-[:CONSENTED]->(c:Consent)
+  -[:ALLOWS]->(a:Access {id:'ACC-1'})
+RETURN p.name, c.id, c.scope, c.purpose`,
+      R()["trace_ACC-1"]);
+  },
+  blast(){
+    const nodes={"care-agent":"hl","ACC-1":"hl","ACC-5":"hl","ACC-7":"alarm",
+      "ehr.share":"hl","visit summary":"hl"};
+    setClasses(nodes, pathEdges([["care-agent","ACC-1"],["care-agent","ACC-5"],
+      ["care-agent","ACC-7"],["ACC-1","ehr.share"],["ACC-5","ehr.share"],
+      ["ACC-7","ehr.share"],["ehr.share","visit summary"]]));
+    panel(`<h2>What can care-agent reach?</h2>
+      <p>The <b>visit summary</b> (sensitivity: high) through <b>3 accesses</b>
+      — including ACC-7, which no consent allows.</p>`,
+      `MATCH (ac:Actor {name:'care-agent'})
+  -[:PERFORMED]->(a)-[:USES]->(s)
+  -[:TOUCHES]->(d:DataRecord)
+RETURN DISTINCT d.name, collect(a.id)`,
+      R()["blast_care-agent"]);
+  },
+  orphans(){
+    const nodes={"ACC-7":"alarm","care-agent":"hl","ehr.share":"hl","visit summary":"hl",
+      "ACC-6":"alarm","CON-102":"hl","ACC-8":"hl","ER clinician":"hl","break-glass-emergency":"hl"};
+    setClasses(nodes, pathEdges([["care-agent","ACC-7"],["ACC-7","ehr.share"],
+      ["ehr.share","visit summary"],["CON-102","ACC-6"],
+      ["ER clinician","ACC-8"],["ACC-8","break-glass-emergency"]]));
+    panel(`<h2>No consent, and purpose drift</h2>
+      <p class="big">1 + 1</p>
+      <p><b>ACC-7</b> exported the record to a research dataset with
+      <b>no consent path</b>. <b>ACC-6</b> has consent, but for
+      <b>treatment</b> — it was reused for <b>research</b> (purpose drift).
+      The ER break-glass access ACC-8 is correctly <b>not</b> flagged:
+      emergency access is justified and audited, not an orphan.</p>`,
+      `MATCH (a:Access) WHERE a.risk='high'
+  AND NOT EXISTS { MATCH (:Consent)-[:ALLOWS]->(a) }
+  AND NOT EXISTS { MATCH (a)-[:JUSTIFIED_BY]->(:Policy) }
+RETURN a.id  // + drift: a.purpose <> c.purpose`,
+      {orphans:R()["orphans"], drift:R()["drift"]});
+  },
+  revoke(){
+    const nodes={"CON-101":"revoked","ACC-1":"stopped","ACC-5":"stopped",
+      "Aya (patient)":"hl","ACC-7":"alarm","ehr.share":"hl","visit summary":"alarm"};
+    const f=(a,b)=> (a==="CON-101"&&(b==="ACC-1"||b==="ACC-5")) ? "cut"
+      : (a==="ACC-7"&&b==="ehr.share")||(a==="ehr.share"&&b==="visit summary") ? "hl" : null;
+    f.active=true;
+    setClasses(nodes, f);
+    panel(`<h2>Withdraw CON-101 — counterfactual</h2>
+      <p class="big"><span class="red">2 stop</span> · 0 alternatives</p>
+      <p>If Aya withdraws this consent, exactly the 2 dependent shares stop
+      and neither has a fallback consent — counted <i>before</i> she
+      decides, nothing mutated. Withdrawal is a right; this makes its
+      cost visible first.</p>
+      <p><b>But:</b> the visit summary is still reachable through
+      unconsented ACC-7. Withdrawing consent does not close a path that
+      never had one. That is the next fix, and the graph shows it.</p>`,
+      `MATCH (c:Consent {id:'CON-101'})
+  -[:ALLOWS]->(a:Access)
+OPTIONAL MATCH (o:Consent)-[:ALLOWS]->(a)
+  WHERE o.id <> 'CON-101'
+RETURN a.id, count(o)=0 AS would_stop`,
+      R()["withdraw_CON-101"]);
+  },
+};
+function go(mode){
+  document.querySelectorAll("button[data-mode]").forEach(b=>
+    b.classList.toggle("active", b.dataset.mode===mode));
+  MODES[mode]();
+}
+document.querySelectorAll("button[data-mode]").forEach(b=>
+  b.addEventListener("click", ()=>go(b.dataset.mode)));
+
+draw(); go(MODES[location.hash.slice(1)] ? location.hash.slice(1) : "overview");
+
+// Optional live mode: if served over http(s) and ./wasm/ is present, run the
+// same seed + queries in the real Relate WASM engine inside this tab and
+// replace the exported results. On file:// or any failure, the exported
+// results above stay — the demo never breaks.
+(async () => {
+  if (!location.protocol.startsWith("http")) return;
+  try {
+    const relate = await import("./wasm/relate.js");
+    await relate.default();
+    const db = new relate.RelateDb();
+    const run = (q, params) => {
+      const out = JSON.parse(db.execute(q, params ? JSON.stringify(params) : null));
+      if (out.error) throw new Error(out.error);
+      return out.rows;
+    };
+    run(DATA.seed);
+    liveResults = {
+      "trace_ACC-1": run("MATCH (p:Patient)-[:CONSENTED]->(c:Consent)-[:ALLOWS]->(a:Access {id:$id}) OPTIONAL MATCH (a)-[:GOVERNED_BY]->(pol:Policy) OPTIONAL MATCH (ac:Actor)-[:PERFORMED]->(a) RETURN a.summary AS access, ac.name AS actor, c.id AS consent, c.scope AS scope, c.purpose AS consent_purpose, a.purpose AS access_purpose, p.name AS consented_by, pol.name AS policy", {id:"ACC-1"}),
+      "blast_care-agent": run("MATCH (ac:Actor {name:$actor})-[:PERFORMED]->(a:Access)-[:USES]->(s:System)-[:TOUCHES]->(d:DataRecord) RETURN DISTINCT d.name AS record, d.sensitivity AS sensitivity, collect(DISTINCT a.id) AS via_accesses", {actor:"care-agent"}),
+      "orphans": run("MATCH (a:Access) WHERE a.risk = 'high' AND NOT EXISTS { MATCH (:Consent)-[:ALLOWS]->(a) } AND NOT EXISTS { MATCH (a)-[:JUSTIFIED_BY]->(:Policy) } RETURN a.id AS access, a.summary AS summary, a.purpose AS purpose"),
+      "drift": run("MATCH (c:Consent)-[:ALLOWS]->(a:Access) WHERE a.purpose <> c.purpose RETURN a.id AS access, a.summary AS summary, c.id AS consent, c.purpose AS consent_purpose, a.purpose AS access_purpose"),
+      "withdraw_CON-101": run("MATCH (c:Consent {id:$id})-[:ALLOWS]->(a:Access) OPTIONAL MATCH (other:Consent)-[:ALLOWS]->(a) WHERE other.id <> $id WITH a, count(other) AS alternatives RETURN a.id AS access, a.summary AS summary, a.risk AS risk, alternatives, alternatives = 0 AS would_stop ORDER BY a.id", {id:"CON-101"}),
+    };
+    const badge = document.getElementById("badge");
+    badge.textContent = "live: Relate WASM engine running in this tab — queries executed just now";
+    badge.classList.add("live");
+    go(document.querySelector("button.active").dataset.mode);
+  } catch (e) {
+    console.warn("Live WASM unavailable, using exported results:", e);
+  }
+})();
+</script>
+</body>
+</html>

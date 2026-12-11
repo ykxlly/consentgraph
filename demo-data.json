@@ -1,0 +1,498 @@
+{
+  "source": "exported from Relate store by export_demo.py",
+  "seed": "CREATE\n (aya:Patient {name:'Aya (patient)'}),\n (care:Actor {name:'care-agent', kind:'AI agent'}),\n (referral:Actor {name:'referral-agent', kind:'AI agent'}),\n (admin:Actor {name:'admin-agent', kind:'AI agent'}),\n (er:Actor {name:'ER clinician', kind:'human'}),\n (p_purpose:Policy {name:'purpose-limitation', effect:'consent purpose must match use'}),\n (p_break:Policy {name:'break-glass-emergency', effect:'emergency access, audited after'}),\n (p_min:Policy {name:'minimum-necessary', effect:'only the data the task needs'}),\n (c1:Consent {id:'CON-101', scope:'share visit summary with care team', purpose:'treatment', status:'active'}),\n (c2:Consent {id:'CON-102', scope:'share imaging with specialist', purpose:'treatment', status:'active'}),\n (c3:Consent {id:'CON-103', scope:'read appointments and labs', purpose:'treatment', status:'active'}),\n (c4:Consent {id:'CON-104', scope:'share billing data with insurer', purpose:'payment', status:'active'}),\n (acc1:Access {id:'ACC-1', summary:'Sent visit summary to care team 03:12', risk:'high', purpose:'treatment'}),\n (acc2:Access {id:'ACC-2', summary:'Shared imaging with specialist', risk:'medium', purpose:'treatment'}),\n (acc3:Access {id:'ACC-3', summary:'Read upcoming appointments', risk:'low', purpose:'treatment'}),\n (acc4:Access {id:'ACC-4', summary:'Sent claim to insurer', risk:'high', purpose:'payment'}),\n (acc5:Access {id:'ACC-5', summary:'Shared summary with a new clinic', risk:'high', purpose:'treatment'}),\n (acc6:Access {id:'ACC-6', summary:'Reused imaging for a research cohort', risk:'medium', purpose:'research'}),\n (acc7:Access {id:'ACC-7', summary:'Exported record to research dataset', risk:'high', purpose:'research'}),\n (acc8:Access {id:'ACC-8', summary:'ER read allergy record (unconscious)', risk:'high', purpose:'emergency'}),\n (s_share:System {name:'ehr.share'}),\n (s_pacs:System {name:'imaging.pacs'}),\n (s_sched:System {name:'scheduling.read'}),\n (s_claim:System {name:'claims.submit'}),\n (d_summary:DataRecord {name:'visit summary', sensitivity:'high'}),\n (d_imaging:DataRecord {name:'imaging', sensitivity:'high'}),\n (d_appt:DataRecord {name:'appointments', sensitivity:'medium'}),\n (d_billing:DataRecord {name:'billing record', sensitivity:'critical'}),\n (aya)-[:CONSENTED]->(c1), (aya)-[:CONSENTED]->(c2),\n (aya)-[:CONSENTED]->(c3), (aya)-[:CONSENTED]->(c4),\n (c1)-[:ALLOWS]->(acc1), (c1)-[:ALLOWS]->(acc5),\n (c2)-[:ALLOWS]->(acc2), (c2)-[:ALLOWS]->(acc6),\n (c3)-[:ALLOWS]->(acc3), (c4)-[:ALLOWS]->(acc4),\n (care)-[:PERFORMED]->(acc1), (care)-[:PERFORMED]->(acc5),\n (care)-[:PERFORMED]->(acc7),\n (referral)-[:PERFORMED]->(acc2), (referral)-[:PERFORMED]->(acc6),\n (admin)-[:PERFORMED]->(acc3), (admin)-[:PERFORMED]->(acc4),\n (er)-[:PERFORMED]->(acc8),\n (acc1)-[:USES]->(s_share), (acc5)-[:USES]->(s_share),\n (acc7)-[:USES]->(s_share), (acc8)-[:USES]->(s_share),\n (acc2)-[:USES]->(s_pacs), (acc6)-[:USES]->(s_pacs),\n (acc3)-[:USES]->(s_sched), (acc4)-[:USES]->(s_claim),\n (s_share)-[:TOUCHES]->(d_summary), (s_pacs)-[:TOUCHES]->(d_imaging),\n (s_sched)-[:TOUCHES]->(d_appt), (s_claim)-[:TOUCHES]->(d_billing),\n (acc1)-[:GOVERNED_BY]->(p_purpose), (acc5)-[:GOVERNED_BY]->(p_purpose),\n (acc2)-[:GOVERNED_BY]->(p_purpose), (acc6)-[:GOVERNED_BY]->(p_purpose),\n (acc7)-[:GOVERNED_BY]->(p_purpose),\n (acc3)-[:GOVERNED_BY]->(p_min), (acc4)-[:GOVERNED_BY]->(p_min),\n (acc8)-[:JUSTIFIED_BY]->(p_break)",
+  "nodes": [
+    {
+      "id": "Aya (patient)",
+      "label": "Patient",
+      "props": {
+        "name": "Aya (patient)"
+      }
+    },
+    {
+      "id": "care-agent",
+      "label": "Actor",
+      "props": {
+        "kind": "AI agent",
+        "name": "care-agent"
+      }
+    },
+    {
+      "id": "referral-agent",
+      "label": "Actor",
+      "props": {
+        "kind": "AI agent",
+        "name": "referral-agent"
+      }
+    },
+    {
+      "id": "admin-agent",
+      "label": "Actor",
+      "props": {
+        "kind": "AI agent",
+        "name": "admin-agent"
+      }
+    },
+    {
+      "id": "ER clinician",
+      "label": "Actor",
+      "props": {
+        "kind": "human",
+        "name": "ER clinician"
+      }
+    },
+    {
+      "id": "purpose-limitation",
+      "label": "Policy",
+      "props": {
+        "effect": "consent purpose must match use",
+        "name": "purpose-limitation"
+      }
+    },
+    {
+      "id": "break-glass-emergency",
+      "label": "Policy",
+      "props": {
+        "effect": "emergency access, audited after",
+        "name": "break-glass-emergency"
+      }
+    },
+    {
+      "id": "minimum-necessary",
+      "label": "Policy",
+      "props": {
+        "effect": "only the data the task needs",
+        "name": "minimum-necessary"
+      }
+    },
+    {
+      "id": "CON-101",
+      "label": "Consent",
+      "props": {
+        "id": "CON-101",
+        "purpose": "treatment",
+        "scope": "share visit summary with care team",
+        "status": "active"
+      }
+    },
+    {
+      "id": "CON-102",
+      "label": "Consent",
+      "props": {
+        "id": "CON-102",
+        "purpose": "treatment",
+        "scope": "share imaging with specialist",
+        "status": "active"
+      }
+    },
+    {
+      "id": "CON-103",
+      "label": "Consent",
+      "props": {
+        "id": "CON-103",
+        "purpose": "treatment",
+        "scope": "read appointments and labs",
+        "status": "active"
+      }
+    },
+    {
+      "id": "CON-104",
+      "label": "Consent",
+      "props": {
+        "id": "CON-104",
+        "purpose": "payment",
+        "scope": "share billing data with insurer",
+        "status": "active"
+      }
+    },
+    {
+      "id": "ACC-1",
+      "label": "Access",
+      "props": {
+        "id": "ACC-1",
+        "purpose": "treatment",
+        "risk": "high",
+        "summary": "Sent visit summary to care team 03:12"
+      }
+    },
+    {
+      "id": "ACC-2",
+      "label": "Access",
+      "props": {
+        "id": "ACC-2",
+        "purpose": "treatment",
+        "risk": "medium",
+        "summary": "Shared imaging with specialist"
+      }
+    },
+    {
+      "id": "ACC-3",
+      "label": "Access",
+      "props": {
+        "id": "ACC-3",
+        "purpose": "treatment",
+        "risk": "low",
+        "summary": "Read upcoming appointments"
+      }
+    },
+    {
+      "id": "ACC-4",
+      "label": "Access",
+      "props": {
+        "id": "ACC-4",
+        "purpose": "payment",
+        "risk": "high",
+        "summary": "Sent claim to insurer"
+      }
+    },
+    {
+      "id": "ACC-5",
+      "label": "Access",
+      "props": {
+        "id": "ACC-5",
+        "purpose": "treatment",
+        "risk": "high",
+        "summary": "Shared summary with a new clinic"
+      }
+    },
+    {
+      "id": "ACC-6",
+      "label": "Access",
+      "props": {
+        "id": "ACC-6",
+        "purpose": "research",
+        "risk": "medium",
+        "summary": "Reused imaging for a research cohort"
+      }
+    },
+    {
+      "id": "ACC-7",
+      "label": "Access",
+      "props": {
+        "id": "ACC-7",
+        "purpose": "research",
+        "risk": "high",
+        "summary": "Exported record to research dataset"
+      }
+    },
+    {
+      "id": "ACC-8",
+      "label": "Access",
+      "props": {
+        "id": "ACC-8",
+        "purpose": "emergency",
+        "risk": "high",
+        "summary": "ER read allergy record (unconscious)"
+      }
+    },
+    {
+      "id": "ehr.share",
+      "label": "System",
+      "props": {
+        "name": "ehr.share"
+      }
+    },
+    {
+      "id": "imaging.pacs",
+      "label": "System",
+      "props": {
+        "name": "imaging.pacs"
+      }
+    },
+    {
+      "id": "scheduling.read",
+      "label": "System",
+      "props": {
+        "name": "scheduling.read"
+      }
+    },
+    {
+      "id": "claims.submit",
+      "label": "System",
+      "props": {
+        "name": "claims.submit"
+      }
+    },
+    {
+      "id": "visit summary",
+      "label": "DataRecord",
+      "props": {
+        "name": "visit summary",
+        "sensitivity": "high"
+      }
+    },
+    {
+      "id": "imaging",
+      "label": "DataRecord",
+      "props": {
+        "name": "imaging",
+        "sensitivity": "high"
+      }
+    },
+    {
+      "id": "appointments",
+      "label": "DataRecord",
+      "props": {
+        "name": "appointments",
+        "sensitivity": "medium"
+      }
+    },
+    {
+      "id": "billing record",
+      "label": "DataRecord",
+      "props": {
+        "name": "billing record",
+        "sensitivity": "critical"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "type": "CONSENTED",
+      "from": "Aya (patient)",
+      "to": "CON-104"
+    },
+    {
+      "type": "CONSENTED",
+      "from": "Aya (patient)",
+      "to": "CON-103"
+    },
+    {
+      "type": "CONSENTED",
+      "from": "Aya (patient)",
+      "to": "CON-102"
+    },
+    {
+      "type": "CONSENTED",
+      "from": "Aya (patient)",
+      "to": "CON-101"
+    },
+    {
+      "type": "PERFORMED",
+      "from": "care-agent",
+      "to": "ACC-7"
+    },
+    {
+      "type": "PERFORMED",
+      "from": "care-agent",
+      "to": "ACC-5"
+    },
+    {
+      "type": "PERFORMED",
+      "from": "care-agent",
+      "to": "ACC-1"
+    },
+    {
+      "type": "PERFORMED",
+      "from": "referral-agent",
+      "to": "ACC-6"
+    },
+    {
+      "type": "PERFORMED",
+      "from": "referral-agent",
+      "to": "ACC-2"
+    },
+    {
+      "type": "PERFORMED",
+      "from": "admin-agent",
+      "to": "ACC-4"
+    },
+    {
+      "type": "PERFORMED",
+      "from": "admin-agent",
+      "to": "ACC-3"
+    },
+    {
+      "type": "PERFORMED",
+      "from": "ER clinician",
+      "to": "ACC-8"
+    },
+    {
+      "type": "ALLOWS",
+      "from": "CON-101",
+      "to": "ACC-5"
+    },
+    {
+      "type": "ALLOWS",
+      "from": "CON-101",
+      "to": "ACC-1"
+    },
+    {
+      "type": "ALLOWS",
+      "from": "CON-102",
+      "to": "ACC-6"
+    },
+    {
+      "type": "ALLOWS",
+      "from": "CON-102",
+      "to": "ACC-2"
+    },
+    {
+      "type": "ALLOWS",
+      "from": "CON-103",
+      "to": "ACC-3"
+    },
+    {
+      "type": "ALLOWS",
+      "from": "CON-104",
+      "to": "ACC-4"
+    },
+    {
+      "type": "USES",
+      "from": "ACC-1",
+      "to": "ehr.share"
+    },
+    {
+      "type": "GOVERNED_BY",
+      "from": "ACC-1",
+      "to": "purpose-limitation"
+    },
+    {
+      "type": "USES",
+      "from": "ACC-2",
+      "to": "imaging.pacs"
+    },
+    {
+      "type": "GOVERNED_BY",
+      "from": "ACC-2",
+      "to": "purpose-limitation"
+    },
+    {
+      "type": "USES",
+      "from": "ACC-3",
+      "to": "scheduling.read"
+    },
+    {
+      "type": "GOVERNED_BY",
+      "from": "ACC-3",
+      "to": "minimum-necessary"
+    },
+    {
+      "type": "USES",
+      "from": "ACC-4",
+      "to": "claims.submit"
+    },
+    {
+      "type": "GOVERNED_BY",
+      "from": "ACC-4",
+      "to": "minimum-necessary"
+    },
+    {
+      "type": "USES",
+      "from": "ACC-5",
+      "to": "ehr.share"
+    },
+    {
+      "type": "GOVERNED_BY",
+      "from": "ACC-5",
+      "to": "purpose-limitation"
+    },
+    {
+      "type": "USES",
+      "from": "ACC-6",
+      "to": "imaging.pacs"
+    },
+    {
+      "type": "GOVERNED_BY",
+      "from": "ACC-6",
+      "to": "purpose-limitation"
+    },
+    {
+      "type": "USES",
+      "from": "ACC-7",
+      "to": "ehr.share"
+    },
+    {
+      "type": "GOVERNED_BY",
+      "from": "ACC-7",
+      "to": "purpose-limitation"
+    },
+    {
+      "type": "USES",
+      "from": "ACC-8",
+      "to": "ehr.share"
+    },
+    {
+      "type": "JUSTIFIED_BY",
+      "from": "ACC-8",
+      "to": "break-glass-emergency"
+    },
+    {
+      "type": "TOUCHES",
+      "from": "ehr.share",
+      "to": "visit summary"
+    },
+    {
+      "type": "TOUCHES",
+      "from": "imaging.pacs",
+      "to": "imaging"
+    },
+    {
+      "type": "TOUCHES",
+      "from": "scheduling.read",
+      "to": "appointments"
+    },
+    {
+      "type": "TOUCHES",
+      "from": "claims.submit",
+      "to": "billing record"
+    }
+  ],
+  "results": {
+    "trace_ACC-1": [
+      {
+        "access": "Sent visit summary to care team 03:12",
+        "actor": "care-agent",
+        "consent": "CON-101",
+        "scope": "share visit summary with care team",
+        "consent_purpose": "treatment",
+        "access_purpose": "treatment",
+        "consented_by": "Aya (patient)",
+        "policy": "purpose-limitation"
+      }
+    ],
+    "blast_care-agent": [
+      {
+        "record": "visit summary",
+        "sensitivity": "high",
+        "via_accesses": [
+          "ACC-7",
+          "ACC-5",
+          "ACC-1"
+        ]
+      }
+    ],
+    "orphans": [
+      {
+        "access": "ACC-7",
+        "summary": "Exported record to research dataset",
+        "purpose": "research"
+      }
+    ],
+    "drift": [
+      {
+        "access": "ACC-6",
+        "summary": "Reused imaging for a research cohort",
+        "consent": "CON-102",
+        "consent_purpose": "treatment",
+        "access_purpose": "research"
+      }
+    ],
+    "withdraw_CON-101": [
+      {
+        "access": "ACC-1",
+        "summary": "Sent visit summary to care team 03:12",
+        "risk": "high",
+        "alternatives": 0,
+        "would_stop": true
+      },
+      {
+        "access": "ACC-5",
+        "summary": "Shared summary with a new clinic",
+        "risk": "high",
+        "alternatives": 0,
+        "would_stop": true
+      }
+    ]
+  }
+}
